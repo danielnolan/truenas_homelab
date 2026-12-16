@@ -1,0 +1,23 @@
+services:
+  backrest:
+    image: garethgeorge/backrest:v1
+    container_name: backrest
+    hostname: backrest
+    volumes:
+      - ./backrest/data:/data
+      - ./backrest/config:/config
+      - ./backrest/cache:/cache
+      - ./backrest/tmp:/tmp
+      # Backup sources: whole pool, read-only. Restore into /restores instead.
+      - ${POOL:?set POOL in site.env}:/userdata:ro
+      - ${POOL}/restores:/restores
+    environment:
+      - BACKREST_DATA=/data
+      - BACKREST_CONFIG=/config/config.json
+      - XDG_CACHE_HOME=/cache
+      - TMPDIR=/tmp
+      - TZ=${TZ:?set TZ in site.env}
+    ports:
+      # Localhost only; reached via Traefik (backrest.<domain>, home-only allowlist).
+      - "127.0.0.1:9898:9898"
+    restart: unless-stopped

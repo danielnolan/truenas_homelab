@@ -1,0 +1,116 @@
+{{- $d := env "DOMAIN" }}
+# Routes for every NAS app. Hosts are <name>.DOMAIN (DOMAIN comes from
+# site.env through traefik/compose.yaml); Traefik's file provider renders
+# this as a Go template.
+# Middlewares used here: the IP allowlists in allowlists.yaml (not in git,
+# see allowlists.yaml.example) and traefik-auth (dashboard login) in
+# auth.yaml (not in git).
+http:
+  routers:
+    traefik:
+      rule: Host(`traefik.{{ $d }}`)
+      entryPoints: [websecure]
+      service: api@internal
+      middlewares: [trusted, traefik-auth]
+
+    truenas:
+      rule: Host(`truenas.{{ $d }}`)
+      entryPoints: [websecure]
+      service: truenas
+      middlewares: [home-only]
+
+    immich:
+      rule: Host(`immich.{{ $d }}`)
+      entryPoints: [websecure]
+      service: immich
+      middlewares: [trusted]
+
+    # Only the unauthenticated ping endpoint; the rest of Immich stays trusted-only.
+    immich-health:
+      rule: Host(`immich.{{ $d }}`) && Path(`/api/server/ping`)
+      entryPoints: [websecure]
+      service: immich
+      middlewares: [health-clients]
+
+    # Radicale's static login page (no calendar data).
+    dav-health:
+      rule: Host(`dav.{{ $d }}`) && Path(`/.web/`) && Method(`GET`)
+      entryPoints: [websecure]
+      service: radicale
+      middlewares: [health-clients]
+
+    # rest-server answers its own 401 at / : proves the backend is up.
+    restic-health:
+      rule: Host(`restic.{{ $d }}`) && Path(`/`) && Method(`GET`)
+      entryPoints: [websecure]
+      service: rest-server
+      middlewares: [health-clients]
+
+    # Backrest's static web app shell at / (its API still needs a login).
+    backrest-health:
+      rule: Host(`backrest.{{ $d }}`) && Path(`/`) && Method(`GET`)
+      entryPoints: [websecure]
+      service: backrest
+      middlewares: [health-clients]
+
+    # WebDAV answers its own 401 at / : proves the backend is up.
+    webdav-health:
+      rule: Host(`webdav.{{ $d }}`) && Path(`/`) && Method(`GET`)
+      entryPoints: [websecure]
+      service: webdav
+      middlewares: [health-clients]
+
+    dav:
+      rule: Host(`dav.{{ $d }}`)
+      entryPoints: [websecure]
+      service: radicale
+      middlewares: [dav-clients]
+
+    restic:
+      rule: Host(`restic.{{ $d }}`)
+      entryPoints: [websecure]
+      service: rest-server
+      middlewares: [restic-clients]
+
+    webdav:
+      rule: Host(`webdav.{{ $d }}`)
+      entryPoints: [websecure]
+      service: webdav
+      middlewares: [trusted]
+
+    backrest:
+      rule: Host(`backrest.{{ $d }}`)
+      entryPoints: [websecure]
+      service: backrest
+      middlewares: [home-only]
+
+  services:
+    truenas:
+      loadBalancer:
+        serversTransport: truenas-selfsigned
+        servers:
+          - url: https://127.0.0.1:8443
+    immich:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:2283
+    backrest:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9898
+    webdav:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:6065
+    rest-server:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8000
+    radicale:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:5232
+
+  serversTransports:
+    truenas-selfsigned:
+      insecureSkipVerify: true   # TrueNAS's own self-signed cert, localhost only

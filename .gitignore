@@ -1,0 +1,27 @@
+# Allowlist: ignore everything, then allow only generic config files.
+# Secrets (.env, acme/, users, .htpasswd, Backrest config), site values
+# (site.env, traefik.yaml, allowlists.yaml) and all app data stay
+# out by default -- add new files here explicitly.
+/*
+!/.gitignore
+!/README.md
+!/renovate.json
+!/site.env.example
+!/*/
+/*/*
+!/*/compose.yaml
+!/traefik/traefik.yaml.example
+!/traefik/dynamic/
+/traefik/dynamic/*
+!/traefik/dynamic/routes.yaml
+!/traefik/dynamic/metrics.yaml
+!/traefik/dynamic/allowlists.yaml.example
+!/radicale/config/
+/radicale/config/*
+!/radicale/config/config
+!/radicale/radicale-passwd.sh
+!/webdav/webdav-passwd.sh
+!/backrest/backrest-passwd.sh
+!/host-metrics/zpool-textfile.sh
+!/host-metrics/hc-ping.sh
+!/update-notify/update-notify.sh

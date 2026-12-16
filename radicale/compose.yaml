@@ -1,0 +1,27 @@
+services:
+  radicale:
+    container_name: radicale
+    image: tomsquest/docker-radicale:latest
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - KILL
+    pids_limit: 100
+    mem_limit: 256m
+    environment:
+      - TZ=${TZ:?set TZ in site.env}
+    volumes:
+      - ./config:/config:ro
+      - ./data:/data
+    ports:
+      # Localhost only: Traefik (host networking) is the sole way in, so the
+      # dav-clients allowlist can't be bypassed from the LAN.
+      - 127.0.0.1:5232:5232

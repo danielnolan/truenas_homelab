@@ -1,0 +1,56 @@
+# Copy to traefik.yaml (not in git) and set the cert domain (= DOMAIN in
+# site.env) and the ACME email. Static config cannot read env vars.
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  level: INFO
+accessLog: {}
+
+api:
+  dashboard: true
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ":443"
+    # Traefik v3 defaults readTimeout to 60s, which breaks large Immich uploads.
+    transport:
+      respondingTimeouts:
+        readTimeout: 600s
+        writeTimeout: 600s
+        idleTimeout: 600s
+    http:
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: nas.example.com
+            sans:
+              - "*.nas.example.com"
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+certificatesResolvers:
+  cloudflare:
+    acme:
+      email: you@example.com
+      storage: /acme/acme.json
+      dnsChallenge:
+        provider: cloudflare
+        # The Firewalla intercepts all port-53 DNS, so Traefik's own
+        # propagation check sees stale/negative answers. Skip it and just
+        # wait before Let's Encrypt validates (only needed where local DNS is intercepted).
+        propagation:
+          disableChecks: true
+          delayBeforeChecks: 60s

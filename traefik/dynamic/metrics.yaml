@@ -1,0 +1,42 @@
+{{- $d := env "DOMAIN" }}
+# Metrics scraping: the metrics collector (vmagent on pi-01) pulls the NAS
+# exporters over HTTPS. The exporters listen on 127.0.0.1 only; this is the
+# one way in, limited by scrape-allow (allowlists.yaml).
+#   https://traefik.DOMAIN/scrape/<exporter>/metrics
+http:
+  middlewares:
+    scrape-strip:
+      stripPrefixRegex:
+        regex:
+          - "^/scrape/[a-z]+"
+
+  routers:
+    scrape-node:
+      rule: Host(`traefik.{{ $d }}`) && PathPrefix(`/scrape/node/`)
+      entryPoints: [websecure]
+      service: scrape-node
+      middlewares: [scrape-allow, scrape-strip]
+    scrape-cadvisor:
+      rule: Host(`traefik.{{ $d }}`) && PathPrefix(`/scrape/cadvisor/`)
+      entryPoints: [websecure]
+      service: scrape-cadvisor
+      middlewares: [scrape-allow, scrape-strip]
+    scrape-smartctl:
+      rule: Host(`traefik.{{ $d }}`) && PathPrefix(`/scrape/smartctl/`)
+      entryPoints: [websecure]
+      service: scrape-smartctl
+      middlewares: [scrape-allow, scrape-strip]
+
+  services:
+    scrape-node:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9100
+    scrape-cadvisor:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9338
+    scrape-smartctl:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9633

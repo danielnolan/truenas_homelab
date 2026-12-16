@@ -1,0 +1,56 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Finds newer image tags than the ones pinned in */compose.yaml. Nothing opens a PR on its own:",
+    "updates are listed on the 'Image updates' issue, and ticking one there opens its PR.",
+    "Merging the PR changes the file only: restart the TrueNAS app (midclt app.stop/app.start) to apply it.",
+    "Immich's postgres/valkey digests follow Immich's own compose file, so digest updates are off.",
+    "Floating tags (traefik:v3, mosquitto:2, ...) only ever show the next major; updates within the",
+    "major arrive through the tag and Komodo's update alerts. Images on :latest are skipped."
+  ],
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "docker-compose"
+  ],
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Image updates"
+  },
+  "dependencyDashboardApproval": true,
+  "packageRules": [
+    {
+      "description": [
+        "No digest pinning or digest bumps: tags only."
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest"
+      ],
+      "enabled": false
+    },
+    {
+      "description": [
+        "Grafana has no major-only tag; we float on major.minor (13.4). Renovate's built-in Grafana rule only accepts x.y.z."
+      ],
+      "matchPackageNames": [
+        "grafana/grafana"
+      ],
+      "versioning": "docker"
+    },
+    {
+      "description": [
+        "Immich's database and cache images come from Immich's own compose file and change with an Immich release (a Postgres major needs Immich's migration steps). Never propose them."
+      ],
+      "matchPackageNames": [
+        "ghcr.io/immich-app/postgres",
+        "docker.io/valkey/valkey"
+      ],
+      "enabled": false
+    }
+  ]
+}

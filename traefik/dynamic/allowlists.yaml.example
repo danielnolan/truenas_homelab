@@ -1,0 +1,44 @@
+# Copy to allowlists.yaml (not in git) and put in your own addresses.
+# Traefik only loads *.yaml/*.yml/*.toml here, so this .example is ignored.
+http:
+  middlewares:
+    # Home LAN + VPN clients + management network: everyday apps.
+    trusted:
+      ipAllowList:
+        sourceRange:
+          - 192.0.2.0/24      # home LAN
+          - 198.51.100.0/24   # WireGuard clients
+          - 203.0.113.0/24    # management network
+    # Home LAN + management network (no VPN): admin UIs.
+    home-only:
+      ipAllowList:
+        sourceRange:
+          - 192.0.2.0/24
+          - 203.0.113.0/24
+    # CalDAV/CardDAV clients: home LAN + VPN + the Home Assistant server.
+    dav-clients:
+      ipAllowList:
+        sourceRange:
+          - 192.0.2.0/24
+          - 198.51.100.0/24
+          - 203.0.113.10/32   # Home Assistant host
+    # rest-server clients: hosts running Backrest + home LAN (laptops).
+    # rest-server auth + --private-repos keep each client in its own repo.
+    restic-clients:
+      ipAllowList:
+        sourceRange:
+          - 203.0.113.10/32
+          - 203.0.113.11/32
+          - 192.0.2.0/24
+    # Health-check paths (routes.yaml *-health): trusted + the uptime monitor.
+    health-clients:
+      ipAllowList:
+        sourceRange:
+          - 192.0.2.0/24
+          - 198.51.100.0/24
+          - 203.0.113.11/32
+    # Metrics scrapes (metrics.yaml): only the metrics collector.
+    scrape-allow:
+      ipAllowList:
+        sourceRange:
+          - 203.0.113.11/32

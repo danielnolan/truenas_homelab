@@ -1,0 +1,31 @@
+[server]
+hosts = 0.0.0.0:5232
+max_connections = 20
+# 20 MB, enough for importing a large .ics
+max_content_length = 20000000
+timeout = 30
+
+[auth]
+type = htpasswd
+htpasswd_filename = /config/users
+htpasswd_encryption = bcrypt
+# seconds to wait after a failed login (slows brute force)
+delay = 2
+
+[rights]
+# Each user can only see /<their-username>/. The shared Family calendar
+# lives in collection-root/shared/family and is symlinked into each user.
+type = owner_only
+
+[storage]
+filesystem_folder = /data/collections
+
+[web]
+type = internal
+
+[logging]
+level = info
+mask_passwords = True
+
+[headers]
+Content-Security-Policy = default-src 'self'; object-src 'none'
