@@ -1,5 +1,5 @@
 {{- $d := env "DOMAIN" }}
-# Metrics scraping: the metrics collector (vmagent on pi-01) pulls the NAS
+# Metrics scraping: the metrics collector (vmagent on another host) pulls the NAS
 # exporters over HTTPS. The exporters listen on 127.0.0.1 only; this is the
 # one way in, limited by scrape-allow (allowlists.yaml).
 #   https://traefik.DOMAIN/scrape/<exporter>/metrics

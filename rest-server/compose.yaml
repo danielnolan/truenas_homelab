@@ -14,8 +14,8 @@ services:
       - DATA_DIR=/data
       - PASSWORD_FILE=/config/.htpasswd
       # --private-repos: each user can only reach /<user>/ (its own repo).
-      # One dataset per client host, mounted at /data/<htpasswd user>:
-      # "ms01" (Backrest on MS-01), "framework" (laptop), "pi01" (Backrest on pi-01).
+      # One dataset per client (each Docker host's Backrest, the laptop),
+      # mounted at /data/<htpasswd user>.
       - OPTIONS=--private-repos
     volumes:
       - ./config:/config:ro

@@ -1,5 +1,5 @@
-# Host, ZFS, disk (SMART) and container metrics for the NAS. vmagent on pi-01
-# pulls them through Traefik (traefik/dynamic/metrics.yaml, pi-01 only).
+# Host, ZFS, disk (SMART) and container metrics for the NAS. The metrics collector
+# (vmagent on another host) pulls them through Traefik (traefik/dynamic/metrics.yaml, that host only).
 # Everything uses host networking but listens on 127.0.0.1 only.
 services:
   node-exporter:
