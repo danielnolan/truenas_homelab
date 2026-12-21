@@ -51,6 +51,8 @@ services:
     restart: always
     volumes:
     - ./library:/data
+    # Server cache (v4+; Immich mounts it by default since v4.0.0). Not in git.
+    - ./cache:/cache
     - /etc/localtime:/etc/localtime:ro
     env_file:
     - .env
