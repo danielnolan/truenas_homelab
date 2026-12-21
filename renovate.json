@@ -6,7 +6,7 @@
     "Merging the PR changes the file only: restart the TrueNAS app (midclt app.stop/app.start) to apply it.",
     "Immich's postgres/valkey digests follow Immich's own compose file, so digest updates are off.",
     "Floating tags (traefik:v3, mosquitto:2, ...) only ever show the next major; updates within the",
-    "major arrive through the tag and Komodo's update alerts. Images on :latest are skipped."
+    "major arrive through the tag (update-notify's Discord message). Images on :latest are skipped."
   ],
   "extends": [
     "config:recommended"

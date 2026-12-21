@@ -5,9 +5,14 @@ services:
       POSTGRES_DB: immich
       POSTGRES_INITDB_ARGS: --data-checksums
       POSTGRES_USER: postgres
+      # The database lives on the HDD pool: Immich tunes Postgres for spinning disks.
+      DB_STORAGE_TYPE: HDD
     healthcheck:
       disable: false
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    # Postgres 19 (Immich v4 migration guide). The -upgrade image converts the pg14 data
+    # directory in place on first start (one-way: snapshot the postgres dataset first);
+    # Immich says it is fine to keep running it afterwards.
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
     restart: always
     shm_size: 128mb
     volumes:
