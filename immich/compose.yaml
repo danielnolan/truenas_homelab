@@ -5,8 +5,8 @@ services:
       POSTGRES_DB: immich
       POSTGRES_INITDB_ARGS: --data-checksums
       POSTGRES_USER: postgres
-      # The database lives on the HDD pool: Immich tunes Postgres for spinning disks.
-      DB_STORAGE_TYPE: HDD
+      # The database lives on the SSD pool (APPS): Immich tunes Postgres for it.
+      DB_STORAGE_TYPE: SSD
     healthcheck:
       disable: false
     # Postgres 19 (Immich v4 migration guide). The -upgrade image converts the pg14 data
@@ -16,7 +16,7 @@ services:
     restart: always
     shm_size: 128mb
     volumes:
-    - ./postgres:/var/lib/postgresql/data
+    - ${APPS:?set APPS in site.env}/docker/immich/postgres:/var/lib/postgresql/data
     env_file:
     - .env
   immich-machine-learning:
@@ -32,7 +32,7 @@ services:
     image: ghcr.io/immich-app/immich-machine-learning:v4
     restart: always
     volumes:
-    - ./model-cache:/cache
+    - ${APPS:?set APPS in site.env}/docker/immich/model-cache:/cache
     env_file:
     - .env
   immich-server:
@@ -55,7 +55,10 @@ services:
     - 127.0.0.1:2283:2283  # only Traefik (host network) reaches it
     restart: always
     volumes:
-    - ./library:/data
+    # Originals, encoded video and the nightly DB dumps stay on the big pool...
+    - ${POOL:?set POOL in site.env}/docker/immich/library:/data
+    # ...thumbnails are on the SSD pool (mounted over the library's own thumbs folder).
+    - ${APPS:?set APPS in site.env}/docker/immich/thumbs:/data/thumbs
     # Server cache (v4+; Immich mounts it by default since v4.0.0). Not in git.
     - ./cache:/cache
     - /etc/localtime:/etc/localtime:ro
