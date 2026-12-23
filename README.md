@@ -68,11 +68,13 @@ Two paths, split by whether the data is already encrypted when it arrives:
   a dataset without children), exclude `restic/*/locks/**` (restic's short-lived lock files: copied ones would
   make a restore from B2 need `restic unlock`). A restic repo in the bucket opens directly:
   `restic -r b2:<bucket>:restic/<client> snapshots`.
-  - Bucket: keep all versions, lifecycle rule deleting hidden versions after 30 days. The
-    Cloud Sync key is limited to that bucket, **without deleteFiles**: a compromised NAS can only
-    hide files, and old versions survive 30 days.
-  - Object Lock on the bucket (enabled at creation), default retention 30 days in compliance mode,
-    set once the first runs are clean: not even the account owner can delete a version early.
+  - Bucket: keep all versions, lifecycle rule deleting hidden versions after 30 days, and
+    **Object Lock** (enable it when creating the bucket) with a default retention of 30 days in
+    compliance mode, set once the first runs are clean: nobody, not even the account owner, can
+    delete a version early, so a compromised NAS or account can't wipe the copy.
+  - Key: a normal Read and Write application key limited to that bucket (B2 web UI). TrueNAS
+    25.10's rclone logs in through B2 API v1, so test the credential (Cloud Sync → list buckets)
+    before relying on it: keys made by the current `b2` CLI only work through API v4.
   - Healthchecks.io: pre-script `curl -fsS -m 10 <ping-url>/start`, post-script
     `curl -fsS -m 10 <ping-url>`.
   - Only already-encrypted backups go here. Anything readable (FTP drops, app data) goes
