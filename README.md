@@ -83,6 +83,11 @@ Two paths, split by whether the data is already encrypted when it arrives:
     user owns `backups/restic`). New WebDAV user: a `config.yml` entry and a folder owned by 568.
 - **Everything else** (app data, photos, shares, FTP): Backrest plans to B2, which encrypt it.
 
+Keep each app's data under `${POOL}/docker/<app>` (a folder or a child dataset): a recursive snapshot
+task on `docker`, a recursive replication task and one Backrest plan over the whole `docker` folder
+(with excludes for caches) then cover new apps without any per-app setup. Data in a new top-level
+dataset needs its own snapshot task, replication source and Backrest plan.
+
 ## Secret and local files (gitignored)
 
 - `site.env`, `traefik/traefik.yaml`, `traefik/dynamic/allowlists.yaml`: from the `.example` files
