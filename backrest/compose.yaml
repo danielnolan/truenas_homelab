@@ -8,8 +8,9 @@ services:
       - ./backrest/config:/config
       - ./backrest/cache:/cache
       - ./backrest/tmp:/tmp
-      # Backup sources: whole pool, read-only. Restore into /restores instead.
+      # Backup sources: both whole pools, read-only. Restore into /restores instead.
       - ${POOL:?set POOL in site.env}:/userdata:ro
+      - ${APPS:?set APPS in site.env}:/userdata-apps:ro
       - ${POOL}/restores:/restores
     environment:
       - BACKREST_DATA=/data

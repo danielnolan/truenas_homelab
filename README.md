@@ -28,7 +28,7 @@ can check it without being allowed into the app itself.
 
 ## Setup
 
-1. Clone this repo as a dataset, e.g. `/mnt/<pool>/docker` (each app dir can be
+1. Clone this repo as a dataset on the SSD pool, `${APPS}/docker` (each app dir can be
    its own child dataset).
 2. `cp site.env.example site.env` and fill in `DOMAIN`, `TZ`, `POOL` (big files) and
    `APPS` (SSD pool for app data; the same as `POOL` if there is only one).
@@ -46,8 +46,8 @@ can check it without being allowed into the app itself.
 
    ```yaml
    include:
-     - path: /mnt/<pool>/docker/<app>/compose.yaml
-       env_file: /mnt/<pool>/docker/site.env
+     - path: /mnt/<apps-pool>/docker/<app>/compose.yaml
+       env_file: /mnt/<apps-pool>/docker/site.env
    ```
 
    `env_file` here only fills the `${...}` in the compose file; nothing in it
@@ -84,10 +84,14 @@ Two paths, split by whether the data is already encrypted when it arrives:
     user owns `backups/restic`). New WebDAV user: a `config.yml` entry and a folder owned by 568.
 - **Everything else** (app data, photos, shares, FTP): Backrest plans to B2, which encrypt it.
 
-Keep each app's data under `${POOL}/docker/<app>` (a folder or a child dataset): a recursive snapshot
+Keep each app's data under `${APPS}/docker/<app>` (a folder or a child dataset): a recursive snapshot
 task on `docker`, a recursive replication task and one Backrest plan over the whole `docker` folder
 (with excludes for caches) then cover new apps without any per-app setup. Data in a new top-level
 dataset needs its own snapshot task, replication source and Backrest plan.
+
+Backrest sees `POOL` as `/userdata` and `APPS` as `/userdata-apps`. Exclude raw database files from the
+`docker` plan (Immich's `postgres`): the nightly dumps in the Immich library, which has its own plan,
+are the database backup. Immich's library (originals, dumps) stays in `${POOL}/docker/immich/library`.
 
 ## Secret and local files (gitignored)
 
