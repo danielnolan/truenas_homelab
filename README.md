@@ -15,9 +15,9 @@ from per-app files, all gitignored, each with an `.example` or a recipe below.
 | traefik | `traefik.<domain>` | trusted + login | Reverse proxy, wildcard cert (Cloudflare DNS-01), file provider only (no docker.sock) |
 | immich | `immich.<domain>` | trusted | Photos |
 | radicale | `dav.<domain>` | dav-clients | CalDAV/CardDAV (shared family calendar) |
-| rest-server | `restic.<domain>/<user>/` | restic-clients | restic repos for other hosts; `--private-repos`, one dataset per client |
-| webdav | `webdav.<domain>` | trusted | Phone backups (e.g. Seedvault) |
-| backrest | `backrest.<domain>` | home-only | restic UI: offsite backups of the pool to B2 |
+| rest-server | `restic.<domain>/<user>/` | restic-clients | restic repos for other hosts; `--private-repos`, one folder per client in `backups/restic` |
+| webdav | `webdav.<domain>` | trusted | Phone backups (e.g. Seedvault) into `backups/seedvault` |
+| backrest | `backrest.<domain>` | home-only | restic UI: offsite backups of the NAS's own data to B2 |
 | host-metrics | `traefik.<domain>/scrape/<exporter>/metrics` | scrape-allow | node-exporter, cAdvisor, smartctl-exporter for an external Prometheus/vmagent |
 | TrueNAS UI | `truenas.<domain>` | home-only | Traefik in front of the UI on :8443 |
 
@@ -56,6 +56,27 @@ Changes: edit, then restart the app (TrueNAS 25.10 has no `app.restart`:
 `midclt call -j app.stop <app>` then `app.start`, or Stop/Start in the UI).
 Traefik's `dynamic/` reloads on its own. Renovate lists image updates on the
 "Image updates" issue (see `renovate.json`).
+
+## Backups to B2
+
+Two paths, split by whether the data is already encrypted when it arrives:
+
+- **`${POOL}/backups`** (one dataset, no child datasets) holds what other devices back up here,
+  encrypted on the device: `restic/<client>/` (rest-server) and `seedvault/<user>/` (WebDAV).
+  One TrueNAS **Cloud Sync** task mirrors it to its own B2 bucket as is: PUSH, mode SYNC, daily,
+  "Take Snapshot" on (it syncs from a snapshot, so no half-written repo is copied; the option needs
+  a dataset without children). A restic repo in the bucket opens directly:
+  `restic -r b2:<bucket>:restic/<client> snapshots`.
+  - Bucket: keep all versions, lifecycle rule deleting hidden versions after 30 days. The
+    Cloud Sync key is limited to that bucket, **without deleteFiles**: a compromised NAS can only
+    hide files, and old versions survive 30 days.
+  - Healthchecks.io: pre-script `curl -fsS -m 10 <ping-url>/start`, post-script
+    `curl -fsS -m 10 <ping-url>`.
+  - Only already-encrypted backups go here. Anything readable (FTP drops, app data) goes
+    through Backrest instead.
+  - New restic client: an htpasswd line (`restic init` creates its folder, since the rest-server
+    user owns `backups/restic`). New WebDAV user: a `config.yml` entry and a folder owned by 568.
+- **Everything else** (app data, photos, shares, FTP): Backrest plans to B2, which encrypt it.
 
 ## Secret and local files (gitignored)
 
@@ -100,6 +121,3 @@ aren't hashes (Immich DB password, Backrest repo passwords) can't be regenerated
 - **Self-signed cert for the TrueNAS UI/FTP:** TrueNAS 25.10 can't create one; make it with
   `openssl req -x509 ... -addext basicConstraints=critical,CA:FALSE` (otherwise TrueNAS treats it as a
   CA and refuses it) and import it.
-- **Backrest copying other restic repos offsite:** give those plans a `CONDITION_SNAPSHOT_START` hook
-  (`ON_ERROR_CANCEL`) that skips the run while `<repo>/locks/` is non-empty, so the copy never
-  captures a half-pruned repo.

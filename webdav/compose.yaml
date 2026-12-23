@@ -3,7 +3,7 @@ services:
     image: ghcr.io/hacdias/webdav:v6
     container_name: webdav
     restart: unless-stopped
-    # TrueNAS "apps" user; owns the phone backup dataset.
+    # TrueNAS "apps" user; owns ${POOL}/backups/seedvault.
     user: "568:568"
     read_only: true
     security_opt:
@@ -13,7 +13,8 @@ services:
     command: ["--config", "/config/config.yml"]
     volumes:
       - ./config:/config:ro        # config.yml holds bcrypt hashes (not in git)
-      - ${POOL:?set POOL in site.env}/phone_backups:/data
+      # One folder per user (config.yml), mirrored to B2 with the restic repos.
+      - ${POOL:?set POOL in site.env}/backups/seedvault:/data
     ports:
       # Localhost only; reached via Traefik (webdav.<domain>, trusted allowlist).
       - 127.0.0.1:6065:6065

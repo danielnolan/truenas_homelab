@@ -3,7 +3,7 @@ services:
     image: restic/rest-server:latest
     container_name: rest-server
     restart: unless-stopped
-    # Must match the owner of the restic repo datasets below.
+    # Must own ${POOL}/backups/restic (and the repos in it).
     user: "1000:3001"
     read_only: true
     security_opt:
@@ -14,14 +14,13 @@ services:
       - DATA_DIR=/data
       - PASSWORD_FILE=/config/.htpasswd
       # --private-repos: each user can only reach /<user>/ (its own repo).
-      # One dataset per client (each Docker host's Backrest, the laptop),
-      # mounted at /data/<htpasswd user>.
+      # One folder per client under ${POOL}/backups/restic, named after its
+      # htpasswd user; `restic init` creates it, so a new client is just an
+      # htpasswd line. Mirrored to B2 by the backups Cloud Sync task (README).
       - OPTIONS=--private-repos
     volumes:
       - ./config:/config:ro
-      - ${POOL:?set POOL in site.env}/ms_01_backups/restic:/data/ms01
-      - ${POOL}/framework_backups/restic:/data/framework
-      - ${POOL}/pi_01_backups/restic:/data/pi01
+      - ${POOL:?set POOL in site.env}/backups/restic:/data
     ports:
       # Localhost only; reached via Traefik (restic.<domain>), which
       # restricts the source with the restic-clients allowlist.
