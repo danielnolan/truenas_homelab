@@ -30,7 +30,8 @@ can check it without being allowed into the app itself.
 
 1. Clone this repo as a dataset, e.g. `/mnt/<pool>/docker` (each app dir can be
    its own child dataset).
-2. `cp site.env.example site.env` and fill in `DOMAIN`, `TZ`, `POOL`.
+2. `cp site.env.example site.env` and fill in `DOMAIN`, `TZ`, `POOL` (big files) and
+   `APPS` (SSD pool for app data; the same as `POOL` if there is only one).
 3. Traefik:
    - `cp traefik/traefik.yaml.example traefik/traefik.yaml`: ACME email and
      cert domain (static config can't read env vars).
