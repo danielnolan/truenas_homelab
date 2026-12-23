@@ -65,11 +65,14 @@ Two paths, split by whether the data is already encrypted when it arrives:
   encrypted on the device: `restic/<client>/` (rest-server) and `seedvault/<user>/` (WebDAV).
   One TrueNAS **Cloud Sync** task mirrors it to its own B2 bucket as is: PUSH, mode SYNC, daily,
   "Take Snapshot" on (it syncs from a snapshot, so no half-written repo is copied; the option needs
-  a dataset without children). A restic repo in the bucket opens directly:
+  a dataset without children), exclude `restic/*/locks/**` (restic's short-lived lock files: copied ones would
+  make a restore from B2 need `restic unlock`). A restic repo in the bucket opens directly:
   `restic -r b2:<bucket>:restic/<client> snapshots`.
   - Bucket: keep all versions, lifecycle rule deleting hidden versions after 30 days. The
     Cloud Sync key is limited to that bucket, **without deleteFiles**: a compromised NAS can only
     hide files, and old versions survive 30 days.
+  - Object Lock on the bucket (enabled at creation), default retention 30 days in compliance mode,
+    set once the first runs are clean: not even the account owner can delete a version early.
   - Healthchecks.io: pre-script `curl -fsS -m 10 <ping-url>/start`, post-script
     `curl -fsS -m 10 <ping-url>`.
   - Only already-encrypted backups go here. Anything readable (FTP drops, app data) goes
